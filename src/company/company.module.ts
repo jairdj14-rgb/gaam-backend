@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
-import { CompanyService } from './company.service';
+
 import { CompanyController } from './company.controller';
+import { CompanyService } from './company.service';
+
 import { PrismaModule } from '../prisma/prisma.module';
+import { AuthModule } from 'src/auth/auth.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AuthModule],
   controllers: [CompanyController],
   providers: [CompanyService],
 })

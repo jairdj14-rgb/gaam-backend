@@ -10,19 +10,217 @@ datasource db {
 model Company {
   id        String   @id @default(uuid())
   name      String
+
+isActive Boolean @default(true)
+
   createdAt DateTime @default(now())
 
-  users     User[]
+  users User[]
+  zones Zone[]
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String
-  password  String   
-  role      String
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String
+  password      String
+mustChangePassword Boolean @default(false)
+
+  role          Role
+isActive Boolean @default(true)
+
+  companyId     String?
+  createdAt     DateTime       @default(now())
+  userLocations UserLocation[]
+  zoneEvents    ZoneEvent[]
+
+   alerts   Alert[]
+  visitEvidences VisitEvidence[] @relation("UserEvidences")
+
+  zones Zone[] @relation("ZoneUsers")
+
+  incidents Incident[]
+
+  auditLogs AuditLog[]
+
+  deviceStatus DeviceStatus?
+  company      Company?       @relation(fields: [companyId], references: [id])
+
+  
+}
+
+  enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SUPERVISOR
+  USER
+}
+
+model Zone {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  // Geofencing
+  centerLat Float
+  centerLng Float
+  radius    Float
+
+  // Estado
+  isActive Boolean @default(true)
+
+  // Multi-tenant
   companyId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zoneEvents ZoneEvent[]
+  visitEvidences VisitEvidence[] @relation("ZoneEvidences")
+
+  users User[] @relation("ZoneUsers")
+
+company Company? @relation(fields: [companyId], references: [id])
+}
+
+model ZoneEvent {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  zoneId String
+  zone   Zone   @relation(fields: [zoneId], references: [id])
+
+  type      String // ENTER | EXIT
   createdAt DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id])
+  @@index([userId])
+  @@index([zoneId])
+}
+
+model DeviceStatus {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id])
+  lastHeartbeat DateTime
+  isOnline      Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+}
+
+model Alert {
+  id        String    @id @default(uuid())
+  userId    String
+  type      AlertType // ENTER, EXIT, INACTIVE // FRAUD_EXTREME
+  message   String
+  createdAt DateTime  @default(now())
+
+   user      User     @relation(fields: [userId], references: [id])
+}
+
+enum AlertType {
+  ENTER
+  EXIT
+  INACTIVE
+  FRAUD_MEDIUM
+  FRAUD_HIGH
+  FRAUD_EXTREME
+}
+
+model UserLocation {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  companyId String
+
+  lat Float
+  lng Float
+
+  timestamp DateTime @default(now())
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([timestamp])
+}
+
+model VisitEvidence {
+  id String @id @default(uuid())
+
+  userId String
+  user   User @relation("UserEvidences", fields: [userId], references: [id])
+
+  zoneId String?
+zone   Zone? @relation("ZoneEvidences", fields: [zoneId], references: [id])
+
+  imageUrl String
+
+  capturedAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+}
+
+model CompanySettings {
+  id String @id @default(uuid())
+
+  companyId String @unique
+
+  // horarios
+  workStart String // "08:00"
+  workEnd   String // "18:00"
+
+  // reglas
+  maxSpeed    Float // km/h
+  maxIdleTime Int // minutos
+
+  createdAt DateTime @default(now())
+}
+
+model Incident {
+  id            String   @id @default(uuid())
+
+  userId        String
+  companyId     String
+
+  type          String
+  severity      String
+
+  message       String
+
+  acknowledged  Boolean @default(false)
+  resolved      Boolean @default(false)
+
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  actorId String?
+  actor   User? @relation(fields: [actorId], references: [id])
+
+  companyId String?
+
+  action String
+
+  targetType String?
+  targetId String?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+  @@index([actorId])
+  @@index([createdAt])
 }

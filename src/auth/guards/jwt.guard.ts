@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { asyncLocalStorage } from '../../common/request-context';
+import { RequestContext } from '../../common/request-context';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -22,19 +23,13 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      console.log(request.headers.authorization);
       const payload = await this.jwtService.verifyAsync(token);
-      console.log(payload);
 
-      // 🔥 Aquí adjuntamos el usuario al request
       request['user'] = payload;
 
-      const store = asyncLocalStorage.getStore();
-      if (store) {
-        store.user = payload;
-      }
-      console.log('PAYLOAD:', payload);
-    } catch (error) {
+      RequestContext.setUser(payload);
+    } catch (error: any) {
+      console.log('❌ JWT ERROR:', error?.message || error);
       throw new UnauthorizedException('Token inválido');
     }
 

@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { JwtModule } from '@nestjs/jwt';
+import { RolesGuard } from './guards/roles.guard';
 
 @Module({
   imports: [
@@ -13,7 +14,7 @@ import { JwtModule } from '@nestjs/jwt';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
-  exports: [JwtModule], // 🔥 CLAVE
+  providers: [AuthService, JwtModule, RolesGuard],
+  exports: [JwtModule, RolesGuard],
 })
 export class AuthModule {}
