@@ -29,10 +29,14 @@ mustChangePassword Boolean @default(false)
   role          Role
 isActive Boolean @default(true)
 
+workMode WorkMode @default(FIELD)
+
   companyId     String?
   createdAt     DateTime       @default(now())
   userLocations UserLocation[]
   zoneEvents    ZoneEvent[]
+
+  attendances Attendance[]
 
    alerts   Alert[]
   visitEvidences VisitEvidence[] @relation("UserEvidences")
@@ -54,6 +58,18 @@ isActive Boolean @default(true)
   ADMIN
   SUPERVISOR
   USER
+}
+
+enum WorkMode {
+  FIELD
+  OFFICE
+  HYBRID
+}
+
+enum AttendanceSource {
+  MOBILE
+  ADMIN
+  AUTO
 }
 
 model Zone {
@@ -173,6 +189,8 @@ model CompanySettings {
   workStart String // "08:00"
   workEnd   String // "18:00"
 
+   timezone String @default("America/Mexico_City")
+
   // reglas
   maxSpeed    Float // km/h
   maxIdleTime Int // minutos
@@ -223,4 +241,21 @@ model AuditLog {
   @@index([companyId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+model Attendance {
+  id String @id @default(cuid())
+
+  userId String
+
+  checkIn DateTime?
+  checkOut DateTime?
+
+  source AttendanceSource @default(MOBILE)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }

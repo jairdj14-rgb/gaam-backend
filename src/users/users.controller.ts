@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from '../auth/roles.enum';
+import { WorkMode } from '@prisma/client';
 
 @Controller('users')
 export class UsersController {
@@ -56,12 +57,38 @@ export class UsersController {
     return this.usersService.updateRole(id, body.role, req.user);
   }
 
+  @Patch(':id/work-mode')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN, Role.SUPER_ADMIN)
+updateWorkMode(
+  @Param('id') id: string,
+  @Body() body: any,
+  @Req() req: any,
+) {
+  return this.usersService.updateWorkMode(
+    id,
+    body.workMode as WorkMode,
+    req.user,
+  );
+}
+
   @Patch(':id/toggle-active')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   toggleActive(@Param('id') id: string, @Req() req: any) {
     return this.usersService.toggleActive(id, req.user);
   }
+
+  @Patch(':id/profile')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN, Role.SUPER_ADMIN)
+updateUser(
+  @Param('id') id: string,
+  @Body() body: any,
+  @Req() req: any,
+) {
+  return this.usersService.updateUser(id, body, req.user);
+}
 
   @Patch(':id/reset-password')
   @UseGuards(JwtAuthGuard, RolesGuard)

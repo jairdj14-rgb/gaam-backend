@@ -49,6 +49,7 @@ export class AuthService {
       companyId: company.id,
       role: user.role,
     };
+    console.log('LOGIN PAYLOAD:', payload);
 
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: '1h',
@@ -70,6 +71,8 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+
+        workMode: user.workMode,
 
         companyId: user.companyId,
 
@@ -126,6 +129,8 @@ export class AuthService {
       role: user.role,
     };
 
+    console.log('LOGIN PAYLOAD:', payload);
+
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: '1h',
     });
@@ -146,6 +151,8 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+
+        workMode: user.workMode,
 
         companyId: user.companyId,
 

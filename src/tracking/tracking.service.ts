@@ -29,6 +29,14 @@ function getDistanceInMeters(
   return R * c;
 }
 
+function getLocalTime(timezone: string) {
+  return new Date(
+    new Date().toLocaleString('en-US', {
+      timeZone: timezone,
+    }),
+  );
+}
+
 function isWithinWorkHours(current: Date, start: string, end: string) {
   const [startH, startM] = start.split(':').map(Number);
   const [endH, endM] = end.split(':').map(Number);
@@ -76,11 +84,17 @@ export class TrackingService {
     });
 
     const safeSettings = settings ?? {
-      workStart: '00:00',
-      workEnd: '23:59',
-    };
+  workStart: '00:00',
+  workEnd: '23:59',
+  timezone: 'America/Mexico_City',
+};
 
-    const now = new Date();
+    const now = getLocalTime(
+  safeSettings.timezone || 'America/Mexico_City',
+);
+
+    console.log('SETTINGS HEARTBEAT:', settings);
+console.log('LOCAL TIME:', now);
 
     const withinHours = isWithinWorkHours(
       now,
@@ -255,13 +269,19 @@ export class TrackingService {
         },
       });
       const safeSettings = settings ?? {
-        maxSpeed: 80,
-        maxIdleTime: 10,
-        workStart: '00:00',
-        workEnd: '23:59',
-      };
+  maxSpeed: 80,
+  maxIdleTime: 10,
+  workStart: '00:00',
+  workEnd: '23:59',
+  timezone: 'America/Mexico_City',
+};
 
-      const now = new Date();
+const now = getLocalTime(
+  safeSettings.timezone || 'America/Mexico_City',
+);
+
+      console.log('SETTINGS LOCATION:', settings);
+console.log('LOCAL TIME:', now);
 
       const withinHours = isWithinWorkHours(
         now,
@@ -522,6 +542,7 @@ export class TrackingService {
         orderBy: {
           createdAt: 'desc',
         },
+take: 20,
       });
 
       const previousZones = new Set<string>();
@@ -785,15 +806,39 @@ export class TrackingService {
 
     return timeline;
   }
-  async createIncident(data: {
-    companyId: string;
-    userId: string;
-    type: string;
-    severity: string;
-    message: string;
-  }) {
-    return this.prisma.incident.create({
-      data,
+ async createIncident(data: {
+  companyId: string;
+  userId: string;
+  type: string;
+  severity: string;
+  message: string;
+}) {
+  try {
+
+    console.log('INCIDENT DATA:', data);
+
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: data.userId,
+      },
+    });
+
+    console.log('INCIDENT DB USER:', user);
+
+    return await this.prisma.incident.create({
+      data: {
+        companyId: data.companyId,
+        type: data.type,
+        severity: data.severity,
+        message: data.message,
+
+        user: {
+          connect: {
+            id: data.userId,
+          },
+        },
+      },
+
       include: {
         user: {
           select: {
@@ -803,5 +848,10 @@ export class TrackingService {
         },
       },
     });
+
+  } catch (err) {
+    console.log('INCIDENT CREATE ERROR:', err);
+    throw err;
   }
+}
 }

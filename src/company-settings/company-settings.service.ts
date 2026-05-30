@@ -11,6 +11,7 @@ export class CompanySettingsService {
     workEnd: string;
     maxSpeed: number;
     maxIdleTime: number;
+    timezone: string;
   }) {
     const user = RequestContext.getUser();
 

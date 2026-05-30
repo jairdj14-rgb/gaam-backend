@@ -13,6 +13,7 @@ import { MapsController } from './maps/maps.controller';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditModule } from './audit/audit.module';
+import { AttendanceModule } from './attendance/attendance.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AuditModule } from './audit/audit.module';
     ReportsModule,
     CompanyModule,
     AuditModule,
+    AttendanceModule,
   ],
   controllers: [AppController, MapsController],
   providers: [AlertsGateway, AppService],

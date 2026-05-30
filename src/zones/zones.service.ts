@@ -51,6 +51,8 @@ export class ZonesService {
   async findAll() {
     const user = RequestContext.getUser();
 
+    console.log('ZONE USER:', user);
+
     return this.prisma.zone.findMany({
       where: {
         companyId: user.companyId,

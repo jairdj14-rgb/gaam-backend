@@ -5,6 +5,8 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { RequestContext } from '../common/request-context';
 import { Role } from '../auth/roles.enum';
 import { AuditService } from '../audit/audit.service';
+import { WorkMode } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
 
 @Injectable()
 export class UsersService {
@@ -17,16 +19,22 @@ export class UsersService {
     //console.log(' USER DATA:', data);
 
     if (!data.password) {
-      throw new Error('Password requerido');
-    }
+  throw new BadRequestException('Password requerido');
+}
 
     if (data.password.length < 8) {
-      throw new Error('Password muy débil');
+     throw new BadRequestException(
+  'La contraseña debe tener al menos 8 caracteres',
+);
     }
 
     if (!Object.values(Role).includes(data.role)) {
-      throw new Error('Rol inválido');
-    }
+  throw new BadRequestException('Rol inválido');
+}
+
+ if (!Object.values(WorkMode).includes(data.workMode)) {
+  throw new BadRequestException('Modo de trabajo inválido');
+}
 
     const existing = await this.prisma.user.findUnique({
       where: {
@@ -35,14 +43,14 @@ export class UsersService {
     });
 
     if (existing) {
-      throw new Error('El email ya está registrado');
-    }
+  throw new BadRequestException('El email ya está registrado');
+}
 
     if (
       currentUser.role !== Role.SUPER_ADMIN &&
       data.role === Role.SUPER_ADMIN
     ) {
-      throw new Error('No permitido');
+throw new BadRequestException('No permitido');
     }
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
@@ -53,6 +61,7 @@ export class UsersService {
         password: hashedPassword,
         name: data.name,
         role: data.role as Role,
+        workMode: data.workMode,
         companyId: currentUser.companyId,
       },
     });
@@ -75,6 +84,7 @@ export class UsersService {
         email: true,
         role: true,
         isActive: true,
+        workMode: true,
       },
     });
   }
@@ -170,6 +180,55 @@ export class UsersService {
 
     return updatedUser;
   }
+
+  async updateWorkMode(
+  id: string,
+  workMode: WorkMode,
+  currentUser: any,
+) {
+  const target = await this.prisma.user.findFirst({
+    where:
+      currentUser.role === Role.SUPER_ADMIN
+        ? { id }
+        : {
+            id,
+            companyId: currentUser.companyId,
+          },
+  });
+
+  if (!target) {
+    throw new Error('Usuario no encontrado');
+  }
+
+  if (!Object.values(WorkMode).includes(workMode)) {
+    throw new Error('Modo de trabajo inválido');
+  }
+
+  const updatedUser = await this.prisma.user.update({
+    where: {
+      id,
+    },
+    data: {
+      workMode,
+    },
+  });
+
+  await this.auditService.log({
+    actorId: currentUser.id,
+    companyId: currentUser.companyId,
+
+    action: 'UPDATE_WORK_MODE',
+
+    targetType: 'USER',
+    targetId: target.id,
+
+    metadata: {
+      workMode,
+    },
+  });
+
+  return updatedUser;
+}
 
   async toggleActive(id: string, currentUser: any) {
     const user = await this.prisma.user.findFirst({
@@ -278,4 +337,46 @@ export class UsersService {
       },
     });
   }
+  async updateUser(
+  id: string,
+  data: {
+    name: string;
+    email: string;
+  },
+  currentUser: any,
+) {
+  const user = await this.prisma.user.findFirst({
+    where: {
+      id,
+      companyId: currentUser.companyId,
+    },
+  });
+
+  if (!user) {
+    throw new BadRequestException('Usuario no encontrado');
+  }
+
+  const existing = await this.prisma.user.findFirst({
+    where: {
+      email: data.email,
+      NOT: {
+        id,
+      },
+    },
+  });
+
+  if (existing) {
+    throw new BadRequestException('Ese email ya está registrado');
+  }
+
+  return this.prisma.user.update({
+    where: {
+      id,
+    },
+    data: {
+      name: data.name.trim(),
+      email: data.email.trim().toLowerCase(),
+    },
+  });
+}
 }

@@ -80,7 +80,15 @@ export class TrackingGateway
     type: string,
     message: string,
   ) {
+
+     console.log('EMIT INCIDENT:', {
+    companyId,
+    userId,
+    type,
+    message,
+  });
     const severity = getIncidentSeverity(type);
+
 
     const incident = await this.trackingService.createIncident({
       companyId,
